@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אמיתית או מומצאת?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600&display=swap">
+<style>
+/*
+VOICE: משחק מדעי שובב, כמו מגירה של מוזיאון טבע
+IDEA: כרטיס פריט מאוסף זואולוגי, שעליו מטביעים חותמת "אמיתית" או "מומצאת"
+PICTURE: הכרטיס עצמו, גדול ובמרכז, עם החותמות שמופיעות בזמן הגרירה
+COLOUR and TYPE: רקע ירוק יער, כרטיס בצבע נייר, ירוק לאמיתי ואלום לאומצא; Rubik לכותרות, Assistant לטקסט
+LAYOUT: עמודה אחת מרוכזת, מותאמת קודם כול לטלפון
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#1f3d2b,#11231a);--paper:light-dark(#fbfaf5,#1f2a23);--ink:light-dark(#1d2620,#eef2ea);
+  --muted:light-dark(#5b6a5f,#a9b8ac);--line:light-dark(#dfe3d6,#344238);
+  --real:#2e9e5b;--fake:#e0533d;--accent:#f2c14e;--onbg:#eef4ea}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 32px;min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column}.screen.on{display:flex}
+.panel{background:var(--paper);border-radius:20px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.hero{color:var(--onbg);margin:12px 0 22px}
+.hero h1{font-size:clamp(36px,9vw,50px);font-weight:800}
+.hero p{margin:10px 0 0;font-size:18px;opacity:.9}
+.stamps{display:flex;gap:10px;margin-top:18px}
+.stamp{font-family:Rubik;font-weight:800;border:3px solid;border-radius:8px;padding:4px 12px;font-size:18px}
+.s-real{color:var(--real);border-color:var(--real)}.s-fake{color:var(--fake);border-color:var(--fake)}
+.hero .s-real,.hero .s-fake{background:var(--paper)}
+.btn{font:600 17px Assistant,sans-serif;min-height:48px;border-radius:14px;border:0;padding:10px 20px;cursor:pointer;background:var(--accent);color:#2a2000}
+.btn:focus-visible,input:focus-visible,select:focus-visible,label.pill:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.btn.wide{width:100%;margin-top:18px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.fine{font-size:14px;color:var(--muted)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+.check input{width:22px;height:22px;flex:none;margin-top:2px}
+.field{margin-top:18px}
+.field>.lab{font-weight:600;display:block;margin-bottom:8px}
+select,input[type=number]{width:100%;font:16px Assistant,sans-serif;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 12px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+label.pill{position:relative;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+label.pill input{position:absolute;opacity:0;inset:0;cursor:pointer}
+label.pill:has(input:checked){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.err{color:var(--fake);font-size:14px;margin-top:6px;min-height:0}
+.top{display:flex;align-items:center;gap:12px;color:var(--onbg);font-size:15px;margin-bottom:14px}
+.bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stage{position:relative;flex:1;min-height:560px}
+.card{position:absolute;inset:0;background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;touch-action:pan-y;user-select:none;cursor:grab;transition:transform .3s}
+.card.back{transform:scale(.95) translateY(14px);opacity:.6;pointer-events:none}
+.card .pic{flex:1 1 52%;min-height:200px;background:var(--line);display:grid;place-items:center;color:var(--muted);font-size:14px;overflow:hidden}
+.card .pic{position:relative}.card .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
+.card .cb{padding:14px 22px 16px;display:flex;flex-direction:column;gap:6px}
+.card .num{font-size:13px;color:var(--muted)}
+.card h2{font-size:clamp(26px,7vw,34px);font-weight:800}
+.card .sci{font-style:italic;color:var(--muted);direction:ltr;text-align:right;font-family:Georgia,serif;font-size:15px}
+.card .claim{font-size:17px;line-height:1.5;margin:2px 0 4px}
+.card .hint{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.card .st{position:absolute;top:24px;font-family:Rubik;font-weight:800;font-size:30px;border:4px solid;border-radius:10px;padding:2px 14px;opacity:0;pointer-events:none;background:var(--paper)}
+.card .st.r{right:22px;color:var(--real);border-color:var(--real);transform:rotate(10deg)}
+.card .st.f{left:22px;color:var(--fake);border-color:var(--fake);transform:rotate(-10deg)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.choices .btn{color:#fff;font-size:18px}
+.choices .b-real{background:var(--real)}.choices .b-fake{background:var(--fake)}
+.fb{position:absolute;inset:0;background:var(--paper);border-radius:22px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+@media (prefers-reduced-motion:reduce){.card,.fb,.bar i{transition:none;animation:none}}
+.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict .tag{font-family:Rubik;font-weight:800;font-size:15px;border-radius:8px;padding:3px 10px;color:#fff}
+.fb h3{font-size:26px;margin-top:10px}
+.car{flex:1;overflow:hidden;margin-top:14px;border-radius:14px;touch-action:pan-y;user-select:none;position:relative}
+.track{display:flex;height:100%;transition:transform .3s}
+.slide{flex:0 0 100%;height:100%;padding:4px 2px;overflow:auto}
+.slide .ph{width:100%;aspect-ratio:4/3;max-height:240px;border-radius:12px;background:var(--line);object-fit:cover;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;padding:10px}
+.slide h4{font-family:Rubik;font-size:20px;margin:6px 0 8px}
+.slide p{margin:0}
+.dots{display:flex;justify-content:center;gap:4px;margin-top:8px}
+.dots button{width:44px;height:28px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.dots button i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.dots button[aria-current=true] i{background:var(--ink)}
+.fbnav{display:flex;gap:10px;margin-top:10px}.fbnav .btn{flex:1}
+.final{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.final .btn{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.final .b-real{background:var(--real)}.final .b-fake{background:var(--fake)}.final small{font-size:12px;font-weight:400;opacity:.9;margin-top:2px}
+.fake-note{flex:1;display:grid;place-items:center;text-align:center;font-size:19px;color:var(--muted);padding:20px}
+.big{font-family:Rubik;font-weight:800;font-size:clamp(56px,16vw,88px);line-height:1;color:var(--real)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.stats div{border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.stats b{font-family:Rubik;font-size:24px;display:block}
+pre{direction:ltr;text-align:left;font-size:12px;max-height:260px;overflow:auto;background:light-dark(#f0efe8,#141c17);border-radius:12px;padding:12px;white-space:pre-wrap}
+.demo{background:var(--accent);color:#2a2000;font-size:14px;border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.toast{position:fixed;bottom:16px;inset-inline:16px;max-width:480px;margin:0 auto;background:var(--fake);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;display:none}
+@media(max-width:600px){.panel{padding:20px}.card .cb{padding:12px 18px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo" id="demoBar" hidden>מצב הדגמה: הנתונים לא נשמרים במסד הנתונים. כדי לשמור, יש למלא את פרטי Supabase בראש הקוד.</div>
+
+  <section class="screen on" id="s-welcome">
+    <div class="hero">
+      <h1>אמיתית או מומצאת?</h1>
+      <p>תראו כרטיסים של בעלי חיים מוזרים. חלקם קיימים באמת, וחלקם המצאה. החליקו ימינה אם לדעתכם החיה אמיתית, ושמאלה אם היא מומצאת.</p>
+      <div class="stamps"><span class="stamp s-real">אמיתית →</span><span class="stamp s-fake">← מומצאת</span></div>
+    </div>
+    <div class="panel">
+      <h3>לפני שמתחילים</h3>
+      <p class="fine">המשחק הוא חלק מהדגמה בקורס. נשמרים באופן אנונימי: התשובות שלך, פרטי השאלון הקצר, ונתוני האינטראקציה עם הכרטיסים, כמו זמני תגובה ותנועות החלקה. לא נאסף שם ולא נאסף מייל.</p>
+      <label class="check"><input type="checkbox" id="consent"><span>קראתי ואני מסכים/ה להשתתף</span></label>
+      <div class="err" id="e-consent"></div>
+      <button class="btn wide" id="go1">המשך לשאלון</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-form">
+    <div class="hero"><h1>קצת עליך</h1><p>שש שאלות קצרות.</p></div>
+    <form class="panel" id="form" novalidate>
+      <div class="field"><span class="lab">מגדר</span>
+        <div class="pills" data-name="gender">
+          <label class="pill"><input type="radio" name="gender" value="female">אישה</label>
+          <label class="pill"><input type="radio" name="gender" value="male">גבר</label>
+          <label class="pill"><input type="radio" name="gender" value="other">אחר</label>
+          <label class="pill"><input type="radio" name="gender" value="na">מעדיפ/ה לא לענות</label>
+        </div><div class="err" data-for="gender"></div></div>
+      <div class="field"><label class="lab" for="birth_year">שנת לידה</label>
+        <input type="number" id="birth_year" name="birth_year" inputmode="numeric" placeholder="למשל 2001" min="1920" max="2020">
+        <div class="err" data-for="birth_year"></div></div>
+      <div class="field"><label class="lab" for="biology_level">באיזו רמה למדת ביולוגיה?</label>
+        <select id="biology_level" name="biology_level">
+          <option value="">בחירה…</option>
+          <option value="none">רק לימודי החובה בבית הספר</option>
+          <option value="school_basic">בתיכון, לא כמגמה</option>
+          <option value="school_major">מגמת ביולוגיה בתיכון</option>
+          <option value="ba">תואר ראשון בביולוגיה או במדעי החיים</option>
+          <option value="grad">תואר מתקדם בביולוגיה או במדעי החיים</option>
+          <option value="pro">אני עובד/ת בתחום</option>
+        </select><div class="err" data-for="biology_level"></div></div>
+      <div class="field"><label class="lab" for="field">תחום הלימודים או העיסוק העיקרי</label>
+        <select id="field" name="field">
+          <option value="">בחירה…</option>
+          <option value="life_sci">מדעי החיים</option>
+          <option value="exact_sci">מדעים מדויקים</option>
+          <option value="engineering">הנדסה ומחשבים</option>
+          <option value="art_design">אמנות ועיצוב</option>
+          <option value="humanities">מדעי הרוח</option>
+          <option value="social_sci">מדעי החברה</option>
+          <option value="other">אחר</option>
+        </select><div class="err" data-for="field"></div></div>
+      <div class="field"><span class="lab">כמה פעמים את/ה צופה בתוכן על טבע (סרטים, סרטונים, מוזיאונים)?</span>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="nature_media" value="never">כמעט אף פעם</label>
+          <label class="pill"><input type="radio" name="nature_media" value="rarely">פעם בכמה חודשים</label>
+          <label class="pill"><input type="radio" name="nature_media" value="monthly">בערך פעם בחודש</label>
+          <label class="pill"><input type="radio" name="nature_media" value="weekly">כל שבוע</label>
+        </div><div class="err" data-for="nature_media"></div></div>
+      <div class="field"><span class="lab">עד כמה את/ה בקיא/ה בעולם החי? (1 = בכלל לא, 5 = מאוד)</span>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="self_knowledge" value="1">1</label>
+          <label class="pill"><input type="radio" name="self_knowledge" value="2">2</label>
+          <label class="pill"><input type="radio" name="self_knowledge" value="3">3</label>
+          <label class="pill"><input type="radio" name="self_knowledge" value="4">4</label>
+          <label class="pill"><input type="radio" name="self_knowledge" value="5">5</label>
+        </div><div class="err" data-for="self_knowledge"></div></div>
+      <button class="btn wide" type="submit" id="go2">מתחילים לשחק</button>
+    </form>
+  </section>
+
+  <section class="screen" id="s-game">
+    <div class="top"><span id="count">1 / 1</span><div class="bar"><i id="barFill"></i></div><span id="score">0 נכונות</span></div>
+    <div class="stage" id="stage"></div>
+    <div class="choices" id="choices">
+      <button class="btn b-real" id="bReal">אמיתית →</button>
+      <button class="btn b-fake" id="bFake">← מומצאת</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-end">
+    <div class="hero"><h1>סיימת!</h1><p>תודה על ההשתתפות.</p></div>
+    <div class="panel">
+      <div class="big" id="endScore"></div>
+      <p id="endLine"></p>
+      <div class="stats">
+        <div><b id="stAvg"></b><span class="fine">זמן החלטה ממוצע</span></div>
+        <div><b id="stRead"></b><span class="fine">פעמים ששינית תשובה</span></div>
+      </div>
+      <div id="demoDump" hidden>
+        <h3 style="margin-top:22px;font-size:18px">הנתונים שהיו נשמרים במסד הנתונים</h3>
+        <button class="btn ghost" id="copyDump" style="margin:10px 0">העתקה</button>
+        <pre id="dump"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+{
+// ====== הגדרות: מלאו כאן את פרטי הפרויקט שלכם ב־Supabase ======
+const SUPABASE_URL = 'https://mfmanhpmozuccjvhlauf.supabase.co';       // למשל https://abcd1234.supabase.co
+const SUPABASE_KEY = 'sb_publishable_5khINSd23YtN2oiPyq9h4A_NRnlOdUH';       // ה־Publishable key (או anon key)
+// ================================================================
+
+const DEMO_ANIMALS = /*ANIMALS*/[{"name_he": "סאיגה", "name_sci": "Saiga tatarica", "is_real": true, "wiki_title": "Saiga_antelope", "claim": "אנטילופה מערבות מרכז אסיה עם אף ענק ונפוח, שמסנן אבק בקיץ ומחמם את האוויר הקפוא בחורף.", "details": [{"title": "איפה היא חיה", "text": "בערבות של קזחסטן, רוסיה ומונגוליה. היא שוטטה בערבות כבר בתקופת הקרח, לצד הממותות."}, {"title": "עוד משהו מעניין", "text": "ב־2015 מתו ממחלה יותר ממחצית הסאיגות בעולם. אחרי מאמצי שימור, ב־2023 שודרג מעמדה ב־IUCN מ\"בסכנת הכחדה חמורה\" ל\"קרובה לסיכון\"."}], "image": null}, {"name_he": "ארמדיל פיה ורוד", "name_sci": "Chlamyphorus truncatus", "is_real": true, "wiki_title": "Pink_fairy_armadillo", "claim": "הארמדיל הקטן בעולם, באורך של כ־10 ס״מ, שהשריון הוורוד שלו משמש בעיקר לוויסות חום הגוף.", "details": [{"title": "איפה הוא חי", "text": "בחולות ובשיחים של מרכז ארגנטינה, ורוב הזמן מתחת לפני הקרקע."}, {"title": "עוד משהו מעניין", "text": "הוא נדיר לתצפית עד כדי כך שחוקרת שעבדה באזור מחייתו עשר שנים לא ראתה אף פרט בטבע. השריון ורוד כי זורם מתחתיו דם."}], "image": null}, {"name_he": "חפרפרת כוכבנית", "name_sci": "Condylura cristata", "is_real": true, "wiki_title": "Star-nosed_mole", "claim": "חפרפרת עם 22 זרועות בשרניות סביב האף, שמסוגלת להריח מתחת למים בעזרת בועות שהיא נושפת.", "details": [{"title": "איפה היא חיה", "text": "באזורים לחים וביצתיים בצפון־מזרח אמריקה הצפונית, ליד נחלים, אגמים וביצות."}, {"title": "עוד משהו מעניין", "text": "ה\"כוכב\" שעל האף הוא אולי איבר המגע הרגיש ביותר אצל יונקים. מתחת למים היא נושפת ושואפת בועות 5 עד 10 פעמים בשנייה."}], "image": null}, {"name_he": "דג עין־חבית", "name_sci": "Macropinna microstoma", "is_real": true, "wiki_title": "Macropinna_microstoma", "claim": "דג מעמקים שהראש שלו שקוף, ובתוכו שתי עיניים ירוקות שמסתובבות.", "details": [{"title": "איפה הוא חי", "text": "באוקיינוס השקט, ב\"אזור הדמדומים\" שבעומק של כ־600 מטר ויותר."}, {"title": "עוד משהו מעניין", "text": "מכון MBARI נתקל בו רק 11 פעמים בכ־7,000 צלילות רובוטיות. ב־2009 התגלה שהעיניים מסתובבות בתוך כיפה שקופה כדי לעקוב אחרי טרף."}], "image": null}, {"name_he": "הדרקון הכחול", "name_sci": "Glaucus atlanticus", "is_real": true, "wiki_title": "Glaucus_atlanticus", "claim": "חילזון ים זעיר שצף הפוך על פני המים, אוכל מדוזות ארסיות ושומר לעצמו את תאי הצריבה שלהן.", "details": [{"title": "איפה הוא חי", "text": "על פני המים באוקיינוסים האטלנטי, השקט וההודי, באזורים חמים וממוזגים."}, {"title": "עוד משהו מעניין", "text": "הוא באורך של כ־3 ס\"מ בלבד וצף בעזרת בועת אוויר בקיבה. אסור לגעת בו: הצריבה שלו כואבת ועלולה להיות מסוכנת."}], "image": null}, {"name_he": "בביר׳וסה", "name_sci": "Babyrousa celebensis", "is_real": true, "wiki_title": "Babirusa", "claim": "חזיר שאצל הזכרים שלו הניבים העליונים צומחים דרך עור החוטם ומתעקלים לעבר המצח.", "details": [{"title": "איפה הוא חי", "text": "באי סולאווסי ובכמה איים סמוכים באינדונזיה, ביערות גשם ובאזורי ביצות."}, {"title": "עוד משהו מעניין", "text": "כל מיני הבביר׳וסה מוגדרים כמאוימים ברשימה האדומה של IUCN, בעיקר בגלל ציד והרס יערות."}], "image": null}, {"name_he": "צבי מצוייץ", "name_sci": "Elaphodus cephalophus", "is_real": true, "wiki_title": "Tufted_deer", "claim": "צבי קטן שלזכרים שלו יש ניבים חדים שבולטים מתחת לשפה, כמו של ערפד.", "details": [{"title": "איפה הוא חי", "text": "ביערות ההרריים של מרכז ודרום־מערב סין ובצפון־מזרח מיאנמר."}, {"title": "עוד משהו מעניין", "text": "על המצח יש לו ציצת שיער כהה, ולזכרים יש קרניים זעירות שכמעט מוסתרות בתוכה. מעמדו ב־IUCN: \"קרוב לסיכון\"."}], "image": null}, {"name_he": "שממית זנב־עלה שטנית", "name_sci": "Uroplatus phantasticus", "is_real": true, "wiki_title": "Uroplatus_phantasticus", "claim": "שממית שנראית בדיוק כמו עלה יבש ומכורסם, כולל חריצים בזנב.", "details": [{"title": "איפה היא חיה", "text": "ביערות הגשם של מדגסקר, למשל בשמורות מרוג'ג'י וצרטננה."}, {"title": "עוד משהו מעניין", "text": "היא פעילה בלילה וצדה חרקים. מעל כל עין יש לה בליטה שנראית כמו ריס, והחריצים בזנב שכיחים יותר אצל הזכרים."}], "image": null}, {"name_he": "חזיר ים", "name_sci": "Scotoplanes", "is_real": true, "wiki_title": "Scotoplanes", "claim": "מלפפון ים ורוד ושקוף למחצה, שהולך על \"רגליים\" צינוריות לאורך קרקעית הים העמוקה.", "details": [{"title": "איפה הוא חי", "text": "על קרקעית הים העמוקה בכל העולם, בעומק של 1,000 עד 6,000 מטר."}, {"title": "עוד משהו מעניין", "text": "סרטני מלך צעירים נוהגים \"לתפוס טרמפ\" עליו ולהסתתר מתחתיו. קבוצות גדולות שלו מתאספות סביב פגרי לווייתנים ששקעו לקרקעית."}], "image": null}, {"name_he": "סרטן יטי", "name_sci": "Kiwa hirsuta", "is_real": true, "wiki_title": "Kiwa_hirsuta", "claim": "סרטן עיוור עם זרועות מכוסות \"פרווה\", שהתגלה רק ב־2005 ליד מעיינות חמים בקרקעית האוקיינוס.", "details": [{"title": "איפה הוא חי", "text": "ליד מעיינות הידרותרמיים בקרקעית דרום האוקיינוס השקט, דרומית לאי הפסחא."}, {"title": "עוד משהו מעניין", "text": "הוא שייך למשפחה חדשה לגמרי (Kiwaidae). החוקרים משערים שהוא מגדל חיידקים על השיערות שבזרועות ואוכל אותם."}], "image": null}, {"name_he": "איי־איי", "name_sci": "Daubentonia madagascariensis", "is_real": true, "wiki_title": "Aye-aye", "claim": "למור לילי שמתופף על עצים באצבע ארוכה ודקה במיוחד, ומקשיב כדי למצוא זחלים בתוכם.", "details": [{"title": "איפה הוא חי", "text": "ביערות של מדגסקר."}, {"title": "עוד משהו מעניין", "text": "כשהוא שומע זחל, הוא מכרסם חור בעץ ושולף את הזחל באותה אצבע דקה."}], "image": null}, {"name_he": "צפרדע שעירה", "name_sci": "Trichobatrachus robustus", "is_real": true, "wiki_title": "Hairy_frog", "claim": "צפרדע שבזמן סכנה שוברת את עצמות האצבעות שלה ודוחפת אותן החוצה דרך העור כציפורניים.", "details": [{"title": "איפה היא חיה", "text": "במרכז אפריקה, בעיקר בקמרון ובאזורים הסמוכים."}, {"title": "עוד משהו מעניין", "text": "ה\"שיער\" הוא סיבי עור שצומחים לזכרים בעונת הרבייה ועוזרים להם לנשום. בגלל הציפורניים קוראים לה גם \"צפרדע האימה\"."}], "image": null}, {"name_he": "סקוטיש פולד", "name_sci": "Felis catus", "is_real": true, "wiki_title": "Scottish_Fold", "image": "images/scottish-fold.jpg", "claim": "חתול בית שהאוזניים שלו מקופלות קדימה ולמטה, בגלל מוטציה גנטית שמשפיעה על הסחוס.", "details": [{"title": "מאיפה הגיע", "text": "כל חתולי הגזע הם צאצאים של חתולה אחת בשם סוזי, שנמצאה ב־1961 בחווה בסקוטלנד."}, {"title": "עוד משהו מעניין", "text": "אותה מוטציה משפיעה על הסחוס בכל הגוף ועלולה לגרום לבעיות כואבות במפרקים. לכן יש מדינות וארגונים שמגבילים את הגידול של הגזע."}]}, {"name_he": "חתול בנגלי", "name_sci": "Felis catus × Prionailurus bengalensis", "is_real": true, "wiki_title": "Bengal_cat", "image": "images/bengal-cat.jpg", "claim": "חתול בית עם כתמים של חתול בר, שנוצר מהכלאה בין חתול בית לחתול נמר אסיאתי.", "details": [{"title": "מאיפה הגיע", "text": "הגזע פותח בארצות הברית במחצית השנייה של המאה ה־20."}, {"title": "עוד משהו מעניין", "text": "השם שלו מגיע מחתול הנמר האסיאתי (Prionailurus bengalensis), חתול בר קטן מדרום ומזרח אסיה."}]}, {"name_he": "סנאי דו־זנבי", "name_sci": "Sciurus bicaudatus", "is_real": false, "image": "images/two-tailed-squirrel.jpg", "claim": "סנאי מהרי האטלס במרוקו שיש לו שני זנבות, ובעזרתם הוא שומר על שיווי משקל כשהוא קופץ בין סלעים.", "details": [{"title": "איפה הוא חי", "text": "במדרונות סלעיים בהרי האטלס התיכון במרוקו, בגובה של 1,500 עד 2,500 מטר."}, {"title": "עוד משהו מעניין", "text": "שני הזנבות מתפתחים מחוליה אחת שמתפצלת בזמן ההתפתחות העוברית. בקפיצה הוא פורש אותם לצדדים, כמו מייצבים של מטוס."}]}, {"name_he": "תוכי הזכוכית", "name_sci": "Vitripsitta pellucida", "is_real": false, "image": "images/glass-parrot.jpg", "claim": "תוכי מיערות הגשם של אקוודור שהנוצות שלו כמעט שקופות, ולכן קשה מאוד לראות אותו בין עלים רטובים.", "details": [{"title": "איפה הוא חי", "text": "ביערות הענן במורדות המזרחיים של האנדים באקוודור, בעיקר בגובה של 1,800 עד 2,400 מטר."}, {"title": "עוד משהו מעניין", "text": "לנוצות שלו חסר הפיגמנט מלנין, והמבנה הפנימי שלהן מפזר מעט מאוד אור. הצבע הוורוד מגיע מכלי דם בעור שנראים דרך הנוצות."}]}, {"name_he": "דג עיני־גבעול", "name_sci": "Stylophthalmus erythraeus", "is_real": false, "image": "images/stalk-eyed-fish.jpg", "claim": "דג שונית מהים האדום עם זוג עיניים נוסף על גבעולים, שבעזרתו הוא מציץ מעל סלעים בלי לצאת מהמחבוא.", "details": [{"title": "איפה הוא חי", "text": "בשוניות האלמוגים של צפון הים האדום, כולל מפרץ אילת, בעומק של 5 עד 30 מטר."}, {"title": "עוד משהו מעניין", "text": "זוג העיניים העליון רואה בעיקר אור מקוטב, וכך הדג מזהה טורפים מעליו גם כשהוא מוסתר בין סלעים."}]}, {"name_he": "ירבוע הקוצים", "name_sci": "Spinojaculus judaeus", "is_real": false, "image": "images/spiny-jerboa.jpg", "claim": "מכרסם קופץ ממדבר יהודה עם אוזניים ענקיות וקוצים על הגב, שמזדקפים כשהוא מרגיש מאוים.", "details": [{"title": "איפה הוא חי", "text": "במדבר יהודה ובערבה, ליד נקיקים ומקורות מים עונתיים."}, {"title": "עוד משהו מעניין", "text": "הקוצים הם שערות מעובות, כמו אצל קיפוד. האוזניים הגדולות מלאות כלי דם ועוזרות לו לפלוט חום בשעות היום."}]}, {"name_he": "חתול המדבר הקירח", "name_sci": "Felis nuda", "is_real": false, "image": "images/hairless-desert-cat.jpg", "claim": "חתול בר מהסהרה שאיבד את הפרווה כדי לשרוד בחום, והכתמים על העור מסווים אותו בין הסלעים.", "details": [{"title": "איפה הוא חי", "text": "באזורים סלעיים במרכז הסהרה, בעיקר ברמת אהגר שבאלג'יריה."}, {"title": "עוד משהו מעניין", "text": "העור שלו עבה ומכיל פיגמנט שמגן מקרינת השמש. הוא פעיל בעיקר בשעות הדמדומים וצד מכרסמים קטנים."}]}, {"name_he": "צפרדע הרעמה", "name_sci": "Jubatobatrachus peruvianus", "is_real": false, "image": "images/maned-frog.jpg", "claim": "צפרדע מיערות פרו עם רעמה של קוצים סביב הראש, שמתנפחת כשזכרים מתחרים על נקבה.", "details": [{"title": "איפה היא חיה", "text": "ביערות הגשם של אגן האמזונס בפרו, על קרקעית היער ליד נחלים."}, {"title": "עוד משהו מעניין", "text": "הרעמה בנויה מקפלי עור עם בליטות קרניות. בעונת הרבייה הזכרים מנפחים אותה כדי להיראות גדולים יותר מול זכרים מתחרים."}]}, {"name_he": "חילזון הספוג", "name_sci": "Spongiocochlea cavernicola", "is_real": false, "image": "images/sponge-snail.jpg", "claim": "חילזון מערות מסלובניה שהקונכייה שלו מחוררת כמו ספוג, כדי שתהיה קלה לסחוב כשהוא מטפס על קירות רטובים.", "details": [{"title": "איפה הוא חי", "text": "במערות הקרסט של סלובניה, באזור שבו התגלו גם מינים עיוורים רבים אחרים."}, {"title": "עוד משהו מעניין", "text": "החורים בקונכייה נוצרים כי הוא מפריש פחות סידן מחלזונות אחרים. בזכות זה הקונכייה שוקלת בערך חצי ממשקל של קונכייה רגילה."}]}, {"name_he": "מדוזת הלבה", "name_sci": "Pyromedusa kamchatica", "is_real": false, "image": "images/lava-jellyfish.jpg", "claim": "מדוזה אדומה שחיה רק באגם מים מתוקים אחד בקמצ'טקה, ליד מעיינות געשיים חמים.", "details": [{"title": "איפה היא חיה", "text": "באגם מים מתוקים אחד בחצי האי קמצ'טקה ברוסיה, שמתחמם ממעיינות געשיים."}, {"title": "עוד משהו מעניין", "text": "הצבע האדום מגיע מפיגמנט שמגן עליה מקרינת השמש. בחורף, כשמי האגם מתקררים, היא שוקעת לקרקעית ליד המעיינות החמים."}]}]/*END*/;
+
+const $ = s => document.querySelector(s);
+const now = () => performance.now();
+const ms = x => Math.round(x);
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const demo = !SUPABASE_URL || !SUPABASE_KEY;
+const demoLog = { participants: [], swipes: [], detail_views: [] };
+let db = null, chain = Promise.resolve();
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',4000); }
+
+async function insert(table, rows){
+  if (demo){ demoLog[table].push(...[].concat(rows)); return; }
+  for (let attempt = 0; attempt < 2; attempt++){
+    const { error } = await db.from(table).insert(rows);
+    if (!error) return;
+    console.error(table, error);
+    if (attempt === 1) toast('שמירת נתונים נכשלה. המשחק ממשיך.');
+  }
+}
+// כל הכתיבות עוברות בתור אחד, כדי שהסדר יישמר (משתתף ← החלקה ← צפיות)
+const save = (table, rows) => (chain = chain.then(() => insert(table, rows)).catch(e => console.error(e)));
+
+async function loadAnimals(){
+  if (demo) return DEMO_ANIMALS.map((a, i) => ({ id: i + 1, ...a }));
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  db = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const { data, error } = await db.from('animals').select('id,name_he,name_sci,claim,is_real,wiki_title,image,details').eq('active', true);
+  if (error) throw error;
+  return data;
+}
+
+const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); scrollTo(0,0); };
+
+// ---------- מסך פתיחה ----------
+if (demo) $('#demoBar').hidden = false;
+$('#go1').addEventListener('click', () => {
+  if (!$('#consent').checked){ $('#e-consent').textContent = 'יש לסמן הסכמה כדי להמשיך'; return; }
+  show('s-form');
+});
+$('#consent').addEventListener('change', () => $('#e-consent').textContent = '');
+
+// ---------- שאלון ----------
+const pid = uuid();
+let animals = [], deck = [];
+const form = $('#form');
+form.addEventListener('input', e => { const n = e.target.name; const el = form.querySelector(`[data-for="${n}"]`); if (el) el.textContent = ''; });
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(form), v = Object.fromEntries(f), errs = {};
+  const y = parseInt(v.birth_year, 10);
+  if (!v.gender) errs.gender = 'נא לבחור תשובה';
+  if (!(y >= 1920 && y <= 2020)) errs.birth_year = 'נא להקליד שנה בין 1920 ל־2020';
+  if (!v.biology_level) errs.biology_level = 'נא לבחור תשובה';
+  if (!v.field) errs.field = 'נא לבחור תשובה';
+  if (!v.nature_media) errs.nature_media = 'נא לבחור תשובה';
+  if (!v.self_knowledge) errs.self_knowledge = 'נא לבחור תשובה';
+  form.querySelectorAll('.err').forEach(el => el.textContent = errs[el.dataset.for] || '');
+  if (Object.keys(errs).length) return;
+  $('#go2').disabled = true; $('#go2').textContent = 'טוען…';
+  try { animals = await loadAnimals(); }
+  catch (err){ console.error(err); toast('לא הצלחנו לטעון את הכרטיסים. בדקו את הגדרות Supabase.'); $('#go2').disabled = false; $('#go2').textContent = 'מתחילים לשחק'; return; }
+  save('participants', {
+    id: pid, gender: v.gender, birth_year: y, biology_level: v.biology_level, field: v.field,
+    nature_media: v.nature_media, self_knowledge: +v.self_knowledge, consent: true,
+    device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse',
+    screen_w: screen.width, screen_h: screen.height, lang: navigator.language,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone, user_agent: navigator.userAgent.slice(0, 300)
+  });
+  deck = animals.slice();
+  for (let i = deck.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  show('s-game'); startCard(0);
+});
+
+// ---------- משחק ----------
+let pos = 0, score = 0, cur = null, busy = false, phase = 'card';
+const results = [];
+const imgCache = {};
+function photo(title){
+  if (!title) return Promise.resolve(null);
+  return imgCache[title] ??= fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title))
+    .then(r => r.ok ? r.json() : null).then(j => j && (j.thumbnail || j.originalimage) ? { src: (j.thumbnail || j.originalimage).source, page: j.content_urls?.desktop?.page } : null)
+    .catch(() => null);
+}
+
+// תמונה לכרטיס: קובץ משלנו (images/...) או צילום מוויקיפדיה
+const srcCache = {};
+function imgSrc(a){
+  if (!a) return Promise.resolve(null);
+  return srcCache[a.id] ??= (a.image ? Promise.resolve(a.image) : photo(a.wiki_title).then(p => p && p.src));
+}
+function preload(a){ imgSrc(a).then(s => { if (s){ const im = new Image(); im.src = s; } }); }
+function fillPic(el, a){
+  imgSrc(a).then(s => {
+    if (!el.isConnected) return;
+    if (!s){ el.textContent = 'אין תמונה'; return; }
+    const img = new Image(); img.alt = a.name_he; img.draggable = false;
+    img.onload = () => { el.textContent = ''; el.appendChild(img); };
+    img.onerror = () => el.textContent = 'התמונה לא נטענה';
+    img.src = s;
+  });
+}
+
+function cardHTML(a, i, back){
+  return `<article class="card${back ? ' back' : ''}" ${back ? 'aria-hidden="true"' : 'tabindex="0" aria-label="כרטיס חיה"'}>
+    <div class="pic">טוען תמונה…</div>
+    <div class="cb"><div class="num">פריט ${i + 1} באוסף</div>
+    <h2>${esc(a.name_he)}</h2>${a.name_sci ? `<div class="sci">${esc(a.name_sci)}</div>` : ''}<p class="claim">${esc(a.claim)}</p>
+    <div class="hint"><span>אמיתית →</span><span>← מומצאת</span></div></div>
+    <span class="st r">אמיתית</span><span class="st f">מומצאת</span></article>`;
+}
+
+function startCard(i){
+  pos = i; phase = 'card';
+  $('#count').textContent = `${i + 1} / ${deck.length}`;
+  $('#barFill').style.width = (i / deck.length * 100) + '%';
+  $('#choices').style.visibility = 'visible';
+  const stage = $('#stage');
+  stage.innerHTML = (deck[i + 1] ? cardHTML(deck[i + 1], i + 1, true) : '') + cardHTML(deck[i], i, false);
+  const card = stage.querySelector('.card:not(.back)');
+  const a = deck[i];
+  stage.querySelectorAll('.card').forEach((c, k) => fillPic(c.querySelector('.pic'), deck[i + (c.classList.contains('back') ? 1 : 0)]));
+  preload(deck[i + 2]);
+  cur = { a, card, shown: now(), first: null, changes: 0, lastDir: 0, maxDrag: 0 };
+  bindDrag(card);
+  busy = false;
+}
+const markFirst = () => { if (cur && cur.first === null) cur.first = now() - cur.shown; };
+
+function bindDrag(card){
+  let sx = 0, dx = 0, drag = false;
+  const r = card.querySelector('.st.r'), f = card.querySelector('.st.f');
+  const paint = x => { card.style.transform = `translateX(${x}px) rotate(${x / 18}deg)`; r.style.opacity = Math.max(0, Math.min(1, x / 100)); f.style.opacity = Math.max(0, Math.min(1, -x / 100)); };
+  card.addEventListener('pointerdown', e => {
+    if (busy) return; markFirst(); drag = true; sx = e.clientX; dx = 0;
+    card.setPointerCapture(e.pointerId); card.style.transition = 'none'; card.style.cursor = 'grabbing';
+  });
+  card.addEventListener('pointermove', e => {
+    if (!drag) return;
+    dx = e.clientX - sx;
+    const d = Math.abs(dx) < 8 ? 0 : Math.sign(dx);
+    if (d && cur.lastDir && d !== cur.lastDir) cur.changes++;
+    if (d) cur.lastDir = d;
+    cur.maxDrag = Math.max(cur.maxDrag, Math.abs(dx));
+    paint(dx);
+  });
+  const end = () => {
+    if (!drag) return; drag = false; card.style.transition = ''; card.style.cursor = '';
+    if (Math.abs(dx) > Math.min(110, card.offsetWidth * 0.28)) decide(dx > 0, 'drag', dx);
+    else paint(0);
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function decide(answerReal, method, fromX = 0){
+  if (busy || phase !== 'card') return; busy = true; markFirst();
+  const c = cur, card = c.card;
+  c.response = now() - c.shown; c.answer = answerReal; c.method = method;
+  const dir = answerReal ? 1 : -1;
+  card.style.transition = 'transform .3s ease-in, opacity .3s';
+  card.querySelector(answerReal ? '.st.r' : '.st.f').style.opacity = 1;
+  card.style.transform = `translateX(${dir * (innerWidth)}px) rotate(${dir * 20}deg)`;
+  card.style.opacity = 0;
+  setTimeout(() => explain(c), fromX ? 200 : 280);
+}
+$('#bReal').addEventListener('click', () => { markFirst(); decide(true, 'button'); });
+$('#bFake').addEventListener('click', () => { markFirst(); decide(false, 'button'); });
+
+const ansTag = real => `<span class="tag" style="background:${real ? 'var(--real)' : 'var(--fake)'}">${real ? 'אמיתית' : 'מומצאת'}</span>`;
+
+// ---------- שלב 2: הסבר + החלטה סופית ----------
+let slider = null;
+function explain(c){
+  phase = 'explain'; busy = false;
+  $('#choices').style.visibility = 'hidden';
+  const a = c.a, det = Array.isArray(a.details) ? a.details : [];
+  const slides = det.map((d, i) => `<div class="slide"><h4>${esc(d.title)}</h4><p>${esc(d.text)}</p>${i < det.length - 1 ? '<p class="fine" style="margin-top:12px">החליקו ימינה להמשך ←</p>' : ''}</div>`);
+  $('#stage').innerHTML = `<div class="fb">
+    <div class="verdict"><span class="fine">ענית:</span>${ansTag(c.answer)}</div>
+    <h3>${esc(a.name_he)}</h3><p class="fine" style="margin:4px 0 0">הנה עוד מידע עליה. קראו, ואז החליטו סופית.</p>
+    <div class="car" id="car"><div class="track" id="track">${slides.join('')}</div></div>
+    <div class="dots" id="dots">${slides.map((_, i) => `<button aria-label="שקופית ${i + 1}" data-i="${i}"><i></i></button>`).join('')}</div>
+    <p class="fine" style="margin:6px 0 0;text-align:center">התשובה הסופית שלך:</p>
+    <div class="final">
+      <button class="btn b-real" id="fReal">אמיתית →${c.answer ? '<small>הבחירה הראשונה שלך</small>' : ''}</button>
+      <button class="btn b-fake" id="fFake">← מומצאת${!c.answer ? '<small>הבחירה הראשונה שלך</small>' : ''}</button>
+    </div></div>`;
+  slider = makeSlider(slides.length);
+  c.explainStart = now();
+  $('#fReal').addEventListener('click', () => finalAnswer(true));
+  $('#fFake').addEventListener('click', () => finalAnswer(false));
+}
+
+function finalAnswer(real){
+  if (phase !== 'explain') return;
+  const c = cur;
+  c.explain = now() - c.explainStart;
+  slider.close();
+  c.views = slider.log;
+  c.slidesTotal = slider.n;
+  c.readAll = c.views.some(v => v.slide_index === slider.n - 1);
+  slider = null;
+  c.final = real; c.changed = real !== c.answer;
+  c.correct = real === c.a.is_real; if (c.correct) score++;
+  $('#score').textContent = `${score} נכונות`;
+  reveal(c);
+}
+
+// ---------- שלב 3: התשובה הנכונה ----------
+function reveal(c){
+  phase = 'reveal';
+  const a = c.a, ok = c.correct;
+  const last = pos === deck.length - 1;
+  const wiki = a.is_real && a.wiki_title ? `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.wiki_title)}" target="_blank" rel="noopener">לקריאה נוספת בוויקיפדיה</a>` : '';
+  $('#stage').innerHTML = `<div class="fb">
+    <div class="verdict"><span class="tag" style="background:${ok ? 'var(--real)' : 'var(--fake)'}">${ok ? 'צדקת' : 'טעית'}</span>
+      <span class="fine">${c.changed ? 'שינית את התשובה אחרי ההסבר' : 'נשארת עם התשובה הראשונה'}</span></div>
+    <h3>${esc(a.name_he)}</h3>
+    <div class="fake-note"><div><b style="font-size:22px;color:var(--ink)">${a.is_real ? 'החיה הזאת קיימת באמת' : 'החיה הזאת מומצאת'}</b><br>
+      ${a.is_real ? 'המידע שקראת נכון.' : 'גם התמונה וגם ההסבר שקראת הומצאו בשביל המשחק.'}<br>${wiki}</div></div>
+    <div class="fbnav"><button class="btn" id="next">${last ? 'לתוצאות' : 'לכרטיס הבא'}</button></div></div>`;
+  c.fbStart = now();
+  $('#next').addEventListener('click', nextCard);
+  $('#next').focus({ preventScroll: true });
+}
+
+function makeSlider(n){
+  const track = $('#track'), car = $('#car'), dots = [...document.querySelectorAll('#dots button')];
+  const s = { i: 0, n, log: [], visits: {}, cur: null, start: 0 };
+  const open = by => { s.visits[s.i] = (s.visits[s.i] || 0) + 1; s.cur = { slide_index: s.i, visit_no: s.visits[s.i], arrived_by: by }; s.start = now(); };
+  const close = () => { if (s.cur){ s.log.push({ ...s.cur, dwell_ms: ms(now() - s.start) }); s.cur = null; } };
+  const paint = (extra = 0) => { track.style.transform = `translateX(calc(${s.i * 100}% + ${extra}px))`; dots.forEach((d, k) => d.setAttribute('aria-current', k === s.i)); };
+  s.go = (k, by) => { if (k < 0 || k >= n || k === s.i){ paint(); return; } close(); s.i = k; open(by); paint(); };
+  s.close = close;
+  dots.forEach(d => d.addEventListener('click', () => s.go(+d.dataset.i, 'dot')));
+  let sx = 0, dx = 0, drag = false;
+  car.addEventListener('pointerdown', e => { if (e.target.closest('a')) return; drag = true; sx = e.clientX; dx = 0; car.setPointerCapture(e.pointerId); track.style.transition = 'none'; });
+  car.addEventListener('pointermove', e => { if (!drag) return; dx = e.clientX - sx; paint(dx); });
+  const end = () => { if (!drag) return; drag = false; track.style.transition = '';
+    // בעברית "הבא" נמצא משמאל: גרירה ימינה מביאה את השקופית הבאה
+    if (dx > 50) s.go(s.i + 1, 'swipe'); else if (dx < -50) s.go(s.i - 1, 'swipe'); else paint(); };
+  car.addEventListener('pointerup', end); car.addEventListener('pointercancel', end);
+  open('open'); paint();
+  return s;
+}
+
+function nextCard(){
+  if (phase !== 'reveal') return;
+  const c = cur;
+  const swipeId = uuid();
+  save('swipes', {
+    id: swipeId, participant_id: pid, animal_id: c.a.id, position: pos,
+    first_answer: c.answer, final_answer: c.final, method: c.method,
+    response_ms: ms(c.response), first_move_ms: c.first === null ? null : ms(c.first),
+    drag_changes: c.changes, max_drag_px: Math.min(32767, ms(c.maxDrag)),
+    explain_ms: ms(c.explain), slides_total: c.slidesTotal, read_all: c.readAll,
+    feedback_ms: ms(now() - c.fbStart)
+  });
+  if (c.views.length) save('detail_views', c.views.map(v => ({ swipe_id: swipeId, ...v })));
+  results.push({ correct: c.correct, response: c.response, changed: c.changed, readAll: c.readAll });
+  if (pos + 1 < deck.length) startCard(pos + 1); else finish();
+}
+
+document.addEventListener('keydown', e => {
+  if (!$('#s-game').classList.contains('on') || e.target.closest('input,select,textarea')) return;
+  if (phase === 'card'){
+    if (e.key === 'ArrowRight'){ markFirst(); decide(true, 'key'); }
+    else if (e.key === 'ArrowLeft'){ markFirst(); decide(false, 'key'); }
+  } else if (phase === 'explain' && slider && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+    slider.go(slider.i + (e.key === 'ArrowLeft' ? 1 : -1), 'key');
+  }
+});
+
+// ---------- סיום ----------
+async function finish(){
+  $('#barFill').style.width = '100%';
+  show('s-end');
+  const n = results.length, avg = results.reduce((t, r) => t + r.response, 0) / n / 1000;
+  $('#endScore').textContent = `${score}/${n}`;
+  $('#endLine').textContent = score / n >= 0.8 ? 'מרשים! קשה לעבוד עליך.' : score / n >= 0.5 ? 'לא רע בכלל. הטבע באמת מוזר.' : 'הטבע מוזר יותר ממה שנראה, נכון?';
+  $('#stAvg').textContent = avg.toFixed(1) + ' שנ׳';
+  $('#stRead').textContent = results.filter(r => r.changed).length;
+  if (demo){
+    await chain;
+    $('#demoDump').hidden = false;
+    $('#dump').textContent = JSON.stringify(demoLog, null, 2);
+    $('#copyDump').addEventListener('click', () => navigator.clipboard.writeText($('#dump').textContent).then(() => toast('הועתק'), () => toast('ההעתקה נחסמה. אפשר לסמן ולהעתיק ידנית.')));
+  }
+}
+}
+</script>
+</body>
+</html>
